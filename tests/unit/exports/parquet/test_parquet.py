@@ -1,6 +1,8 @@
 from pathlib import Path
 
+import pyarrow.parquet as pq
 import pytest
+from pydantic import ValidationError
 
 from openfoodfacts_exports.exports.parquet import convert_jsonl_to_parquet
 from openfoodfacts_exports.exports.parquet.beauty import (
@@ -152,6 +154,43 @@ class TestProduct:
         assert Product.parse_images({"images": IMAGES_WITH_NEW_SCHEMA}) == {
             "images": PARSED_IMAGES_WITH_LEGACY_SCHEMA
         }
+
+    @pytest.mark.parametrize(
+        "pydantic_cls", [FoodProduct, BeautyProduct, PetFoodProduct]
+    )
+    def test_fractional_timestamps_are_truncated(self, pydantic_cls):
+        # Real value from the 17 Nov 2026 edits (code 0008361003579), see #148
+        product = pydantic_cls(
+            code="0008361003579",
+            created_t=1.5e9,
+            last_image_t=1794920930.5,
+            last_modified_t=1794920930.750838,
+            last_updated_t=1.794920930750838e09,
+        )
+        assert product.created_t == 1500000000
+        assert product.last_image_t == 1794920930
+        assert product.last_modified_t == 1794920930
+        assert product.last_updated_t == 1794920930
+
+    def test_non_finite_timestamp_is_rejected(self):
+        with pytest.raises(ValidationError):
+            FoodProduct(code="123", last_updated_t=float("nan"))
+
+    def test_fractional_timestamp_exported(self, tmp_path):
+        dataset_path = tmp_path / "products.jsonl"
+        dataset_path.write_text(
+            '{"code": "0008361003579", "last_updated_t": 1.794920930750838E+09}\n'
+        )
+        output_path = tmp_path / "food.parquet"
+        stats = convert_jsonl_to_parquet(
+            output_file_path=output_path,
+            dataset_path=dataset_path,
+            pydantic_cls=FoodProduct,
+            schema=FOOD_PRODUCT_SCHEMA,
+        )
+        assert (stats.records_exported, stats.records_rejected) == (1, 0)
+        table = pq.read_table(output_path, columns=["last_updated_t"])
+        assert table.column("last_updated_t").to_pylist() == [1794920930]
 
 
 @pytest.mark.parametrize(
