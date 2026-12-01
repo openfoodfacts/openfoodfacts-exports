@@ -1,4 +1,5 @@
 import logging
+import math
 from pathlib import Path
 
 import pyarrow as pa
@@ -185,6 +186,26 @@ class Product(BaseModel):
     unique_scans_n: int | None = None
     # If schema version is not provided, we assume it's the first version (999)
     schema_version: int = 999
+
+    @model_validator(mode="before")
+    @classmethod
+    def parse_timestamps(cls, data: dict):
+        """Truncate fractional Unix timestamps to whole seconds.
+
+        Some products have timestamps with a fractional part (ex:
+        `last_updated_t` = 1794920930.750838). The fields are declared as
+        `int`, so Pydantic would reject the whole product.
+        """
+        for field_name in (
+            "created_t",
+            "last_image_t",
+            "last_modified_t",
+            "last_updated_t",
+        ):
+            value = data.get(field_name)
+            if isinstance(value, float) and math.isfinite(value):
+                data[field_name] = int(value)
+        return data
 
     @model_validator(mode="before")
     @classmethod
