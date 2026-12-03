@@ -69,3 +69,9 @@ Start with a full database export if you need a slice such as products with
 untaxonomized brands. JSONL has one product per line and can be streamed;
 for column-oriented analysis of the food database, use the Parquet dataset
 linked above.
+
+For mobile or other offline barcode lookups, download the
+[Open Food Facts mobile export](https://openfoodfacts-ds.s3.eu-west-3.amazonaws.com/openfoodfacts-mobile-dump-products.tsv.gz).
+It is a gzip-compressed, tab-separated file containing barcodes, product names,
+quantities, brands, and the Nutri-Score, NOVA group, and Green-Score fields.
+Keep barcodes as text to preserve leading zeroes.
