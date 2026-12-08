@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.14.1](https://github.com/openfoodfacts/openfoodfacts-exports/compare/v0.14.0...v0.14.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* accept fractional Unix timestamps in Product ([#157](https://github.com/openfoodfacts/openfoodfacts-exports/issues/157)) ([943f052](https://github.com/openfoodfacts/openfoodfacts-exports/commit/943f052113d8536b458253c6cf0fe03924d7e8fe))
+* **ci:** scope pull_request_target concurrency group by PR number ([#154](https://github.com/openfoodfacts/openfoodfacts-exports/issues/154)) ([9b52c3b](https://github.com/openfoodfacts/openfoodfacts-exports/commit/9b52c3b2cdd9dab005c176909b1ffbd1732a1819))
+* concurrency and old style pinning (will undraft when new pinning is ready) ([#127](https://github.com/openfoodfacts/openfoodfacts-exports/issues/127)) ([94d0e24](https://github.com/openfoodfacts/openfoodfacts-exports/commit/94d0e2498a6d23de527c23cb256090feb694904d))
+
+
+### Technical
+
+* **deps:** bump certifi from 2024.8.30 to 2026.10.18 ([#118](https://github.com/openfoodfacts/openfoodfacts-exports/issues/118)) ([075d520](https://github.com/openfoodfacts/openfoodfacts-exports/commit/075d520318a1383c51a1bda2c9c1b635a120e388))
+* **deps:** bump idna from 3.10 to 3.15 ([#123](https://github.com/openfoodfacts/openfoodfacts-exports/issues/123)) ([ed42f7a](https://github.com/openfoodfacts/openfoodfacts-exports/commit/ed42f7af11e39947915262ae5a107fe2aa61a684))
+* **deps:** bump requests from 2.32.3 to 2.33.0 ([#117](https://github.com/openfoodfacts/openfoodfacts-exports/issues/117)) ([40ecbbb](https://github.com/openfoodfacts/openfoodfacts-exports/commit/40ecbbbb27e2d84372cc89cc24c804dff8276459))
+* **deps:** bump the dev-linting-and-typing group across 1 directory with 4 updates ([#142](https://github.com/openfoodfacts/openfoodfacts-exports/issues/142)) ([5822a07](https://github.com/openfoodfacts/openfoodfacts-exports/commit/5822a079fb37da52e2d38c5fef2bd9b3e26b3850))
+* **deps:** bump virtualenv from 20.27.1 to 21.14.13 ([#120](https://github.com/openfoodfacts/openfoodfacts-exports/issues/120)) ([319651e](https://github.com/openfoodfacts/openfoodfacts-exports/commit/319651ebab49bc413232b0bd35d4a109af8bcf2f))
+* explain the product history exports ([#165](https://github.com/openfoodfacts/openfoodfacts-exports/issues/165)) ([3e509df](https://github.com/openfoodfacts/openfoodfacts-exports/commit/3e509dfccd33250bd8f562fe8f058801c19b6b9e))
+* explain the recent changes export ([#149](https://github.com/openfoodfacts/openfoodfacts-exports/issues/149)) ([6410e32](https://github.com/openfoodfacts/openfoodfacts-exports/commit/6410e32f29c4eb2e7ab5e28aad4af1c9ed253d38))
+* link the mobile product export ([#161](https://github.com/openfoodfacts/openfoodfacts-exports/issues/161)) ([80ddc4c](https://github.com/openfoodfacts/openfoodfacts-exports/commit/80ddc4c0a022cea06549e141dbc413a4b944316b))
+* link to the four public data download pages ([#153](https://github.com/openfoodfacts/openfoodfacts-exports/issues/153)) ([c635b44](https://github.com/openfoodfacts/openfoodfacts-exports/commit/c635b44ec2eec880fd6c25b616718590032106b5))
+
 ## [0.14.0](https://github.com/openfoodfacts/openfoodfacts-exports/compare/v0.13.1...v0.14.0) (2026-11-03)
 
 
