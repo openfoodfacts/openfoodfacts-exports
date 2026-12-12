@@ -117,10 +117,12 @@ def flatten_diffs(diffs: JSONType | None) -> list[FieldChange]:
             if action not in ChangeAction:
                 logger.warning(f"Unknown action: {action}")
                 continue
-            if not fields:
-                logger.warning(f"Unexpected empty fields: {category_value}")
+            if not isinstance(fields, list) or not fields:
+                logger.warning("Unexpected field list for %s.%s", category, action)
                 continue
             for field in fields:
+                if not isinstance(field, str) or not field:
+                    continue
                 key = (field, action)
                 if key not in seen:
                     seen.add(key)
