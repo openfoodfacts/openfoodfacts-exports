@@ -98,14 +98,17 @@ jobs:
     runs-on: ubuntu-slim
     steps:
       - uses: actions/github-script@v9.0.0
+        env:
+          LOOKBACK_HOURS: ${{ inputs.lookback_hours }}
         with:
           github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
           script: |
-            const lookbackHours = Number('${{ inputs.lookback_hours || 24 }}') || 24;
+            const lookbackHours = Number(process.env.LOOKBACK_HOURS) || 24;
             const since = new Date(Date.now() - lookbackHours * 3600 * 1000).toISOString();
 
             const rules = [{"org": "openfoodfacts", "number": 36, "labels": ["🐾 Open Pet Food Facts"], "operator": "OR"}, {"org": "openfoodfacts", "number": 43, "labels": ["📸 Open Products Facts"], "operator": "OR"}, {"org": "openfoodfacts", "number": 37, "labels": ["🧴 Open Beauty Facts"], "operator": "OR"}, {"org": "openfoodfacts", "number": 25, "labels": ["📚 Documentation"], "operator": "OR"}, {"org": "openfoodfacts", "number": 5, "labels": ["🏷️ Folksonomy Project"], "operator": "OR"}, {"org": "openfoodfacts", "number": 19, "labels": ["infrastructure"], "operator": "OR"}, {"org": "openfoodfacts", "number": 57, "labels": ["🎯 P0", "🎯 P1"], "operator": "OR"}, {"org": "openfoodfacts", "number": 84, "labels": ["matomo"], "operator": "OR"}, {"org": "openfoodfacts", "number": 105, "labels": ["Open Prices"], "operator": "OR"}];
 
+            const failures = [];
             const projectIds = new Map();
             for (const rule of rules) {
               const key = `${rule.org}/${rule.number}`;
@@ -123,10 +126,10 @@ jobs:
                 if (id) {
                   projectIds.set(key, id);
                 } else {
-                  core.warning(`Project ${key} not found`);
+                  failures.push(`Project ${key} not found`);
                 }
               } catch (err) {
-                core.warning(`Failed to resolve project ${key}: ${err.message}`);
+                failures.push(`Failed to resolve project ${key}: ${err.message}`);
               }
             }
 
@@ -144,12 +147,12 @@ jobs:
 
             let addedCount = 0;
             for (const item of items) {
-              const itemLabels = new Set((item.labels || []).map((l) => l.name));
+              const itemLabels = new Set((item.labels || []).map((l) => l.name.toLowerCase()));
               for (const rule of rules) {
                 if (rule.labels) {
                   const matched = rule.operator === 'AND'
-                    ? rule.labels.every((label) => itemLabels.has(label))
-                    : rule.labels.some((label) => itemLabels.has(label));
+                    ? rule.labels.every((label) => itemLabels.has(label.toLowerCase()))
+                    : rule.labels.some((label) => itemLabels.has(label.toLowerCase()));
                   if (!matched) continue;
                 }
                 const projectId = projectIds.get(`${rule.org}/${rule.number}`);
@@ -166,9 +169,12 @@ jobs:
                   );
                   addedCount++;
                 } catch (err) {
-                  core.warning(`Failed to add #${item.number} to project ${rule.org}#${rule.number}: ${err.message}`);
+                  failures.push(`Failed to add #${item.number} to project ${rule.org}#${rule.number}: ${err.message}`);
                 }
               }
             }
 
             core.info(`Processed ${items.length} items with ${addedCount} project sync operations`);
+            if (failures.length) {
+              core.setFailed(failures.join('\n'));
+            }
