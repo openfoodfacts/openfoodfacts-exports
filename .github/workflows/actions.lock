@@ -18,7 +18,9 @@ workflows:
         - 'tomchv/wait-my-workflow@v1.1.0'
     '.github/workflows/github-projects-ventilation.yml':
         - 'actions/add-to-project@v2.0.1'
+        - 'actions/github-script@v9.0.0'
     '.github/workflows/labeler.yml':
+        - 'actions/github-script@v9.0.0'
         - 'actions/labeler@v7.0.0'
     '.github/workflows/release-please.yml':
         - 'googleapis/release-please-action@v5.0.2'
