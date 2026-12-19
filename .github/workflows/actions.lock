@@ -6,7 +6,7 @@ workflows:
     '.github/workflows/actions-lock.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/auto-assign-pr.yml':
-        - 'toshimaru/auto-author-assign@v3.1.1'
+        - 'actions/github-script@v9.0.0'
     '.github/workflows/container-build.yml':
         - 'actions/checkout@v7.0.1'
         - 'docker/build-push-action@v6.19.2'
@@ -35,6 +35,11 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
+    'actions/github-script@v9.0.0':
+        ref: 'v9.0.0'
+        commit: 'sha1-3a2844b7e9c422d3c10d287c895573f7108da1b3'
+        owner_id: 44036562
+        repo_id: 205262760
     'actions/labeler@v7.0.0':
         ref: 'v7.0.0'
         commit: 'sha1-bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13'
@@ -80,8 +85,3 @@ dependencies:
         commit: 'sha1-15c168cfa0cf8d5234974e0047908173d3ab39a1'
         owner_id: 61683879
         repo_id: 283534087
-    'toshimaru/auto-author-assign@v3.1.1':
-        ref: 'v3.1.1'
-        commit: 'sha1-415448809ea5ba0e171b251632720b009df3d8d6'
-        owner_id: 803398
-        repo_id: 255515795
