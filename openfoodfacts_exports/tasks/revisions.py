@@ -219,6 +219,7 @@ def upload_all_revisions_from_dir(
     pbar = tqdm.tqdm(dir_iterator, desc="product directory")
     for relative_dir in pbar:
         product_dir = root_dir / relative_dir
+        relative_dir = Path(relative_dir).as_posix()
         # We perform quick checks that don't need disk access to discard paths
         # that do not contain product revision files.
         # First directory in hierarchy is necessary a digit if it's a product dir
@@ -235,15 +236,13 @@ def upload_all_revisions_from_dir(
         if (
             product_dir.is_dir()
             # Check that the directory name is a barcode (all digits)
-            and str(product_dir.relative_to(root_dir)).replace("/", "").isdigit()
+            and relative_dir.replace("/", "").isdigit()
             # Check that the directory contains JSON files
             and any(True for _ in product_dir.glob("*.json"))
         ):
             # extract_barcode_from_path expects a file path, not a directory path
             # so we add a fake file path to get the barcode
-            code = extract_barcode_from_path(
-                str(product_dir.relative_to(root_dir) / "f")
-            )
+            code = extract_barcode_from_path(f"{relative_dir}/f")
             if code is None:
                 continue
             try:
