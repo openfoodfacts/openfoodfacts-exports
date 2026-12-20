@@ -292,12 +292,17 @@ def test_conversion_never_uploads(tmp_path, monkeypatch, mocker, flavor_name):
     source = tmp_path / "input.jsonl"
     source.write_text('{"code":"123"}\n')
     output = tmp_path / "food.parquet"
+    output.write_bytes(b"previous export")
+    replace = mocker.spy(Path, "replace")
     upload = mocker.patch(
         "openfoodfacts_exports.exports.parquet.common.push_parquet_file_to_hf"
     )
     stats = export_parquet(source, output, Flavor[flavor_name])
     assert stats.records_exported == 1
-    assert output.exists()
+    (staged_path, target_path), _ = replace.call_args
+    assert staged_path.parent.parent == output.parent
+    assert target_path == output
+    assert not staged_path.parent.exists()
     upload.assert_not_called()
 
 
@@ -338,12 +343,16 @@ def test_price_conversion_never_uploads(tmp_path, monkeypatch, mocker):
     )
 
     def write_converted_file(**kwargs):
-        kwargs["output_file_path"].write_bytes(b"converted prices")
+        staged_path = kwargs["output_file_path"]
+        assert staged_path.parent.parent == output.parent
+        assert output.read_bytes() == b"previous export"
+        staged_path.write_bytes(b"converted prices")
 
     mocker.patch.object(
         price, "convert_jsonl_to_parquet", side_effect=write_converted_file
     )
     output = tmp_path / "prices.parquet"
+    output.write_bytes(b"previous export")
     price.export_parquet(
         {
             key: tmp_path / f"{key}.jsonl"
