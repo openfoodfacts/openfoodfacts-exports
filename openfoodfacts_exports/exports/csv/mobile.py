@@ -1,5 +1,4 @@
 import logging
-import shutil
 import tempfile
 from pathlib import Path
 
@@ -37,14 +36,13 @@ def generate_mobile_app_dump(parquet_path: Path, output_path: Path) -> None:
     if not parquet_path.exists():
         raise FileNotFoundError(f"{str(parquet_path)} was not found.")
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
+    with tempfile.TemporaryDirectory(dir=output_path.parent) as tmp_dir:
         tmp_file_path = Path(tmp_dir) / "mobile_dump.csv.gz"
         query = MOBILE_APP_DUMP_SQL_QUERY.replace(
             "{dataset_path}", str(parquet_path)
-        ).replace("{output_path}", str(tmp_file_path))
+        ).replace("{output_path}", str(tmp_file_path).replace("'", "''"))
         duckdb.sql(query)
-        # Move dataset file to output_path
-        shutil.move(tmp_file_path, output_path)
+        tmp_file_path.replace(output_path)
 
     logger.info("Mobile app dump generation done")
 

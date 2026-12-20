@@ -14,9 +14,11 @@ def test_generate_mobile_app_dump_file_not_found():
         )
 
 
-def test_generate_mobile_app_dump_with_real_parquet(tmp_path: Path):
+def test_generate_mobile_app_dump_with_real_parquet(tmp_path: Path, mocker):
     parquet_path = tmp_path / "input.parquet"
-    output_path = tmp_path / "output.tsv.gz"
+    output_dir = tmp_path / "today's exports"
+    output_dir.mkdir()
+    output_path = output_dir / "output.tsv.gz"
 
     # Create a DuckDB connection and insert data
     con = duckdb.connect()
@@ -38,7 +40,14 @@ def test_generate_mobile_app_dump_with_real_parquet(tmp_path: Path):
     # Export the table to a Parquet file
     con.execute(f"COPY test_table TO '{parquet_path}' (FORMAT 'parquet')")
 
+    output_path.write_bytes(b"previous export")
+    replace = mocker.spy(Path, "replace")
     generate_mobile_app_dump(parquet_path, output_path)
+
+    (staged_path, target_path), _ = replace.call_args
+    assert staged_path.parent.parent == output_path.parent
+    assert target_path == output_path
+    assert not staged_path.parent.exists()
 
     assert output_path.exists()
     with gzip.open(output_path, "rt") as f:

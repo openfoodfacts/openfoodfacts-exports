@@ -1,5 +1,4 @@
 import logging
-import shutil
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -83,7 +82,7 @@ def export_parquet(
     else:
         raise ValueError(f"Unsupported flavor: {flavor}")
 
-    with tempfile.TemporaryDirectory() as tmp_dir:
+    with tempfile.TemporaryDirectory(dir=output_path.parent) as tmp_dir:
         tmp_converted_parquet_path = Path(tmp_dir) / "converted_data.parquet"
         stats = convert_jsonl_to_parquet(
             output_file_path=tmp_converted_parquet_path,
@@ -94,8 +93,7 @@ def export_parquet(
             use_tqdm=use_tqdm,
         )
         stats.validate(settings.MAX_EXPORT_REJECTION_RATE)
-        # Move dataset file to output_path
-        shutil.move(tmp_converted_parquet_path, output_path)
+        tmp_converted_parquet_path.replace(output_path)
 
     logger.info("JSONL to Parquet conversion and postprocessing completed.")
     return stats
