@@ -1,6 +1,5 @@
 import gzip
 import logging
-import shutil
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -56,9 +55,8 @@ def generate_historical_events_dump(minio_client: Minio, output_path: Path) -> N
     file.
 
     History files are downloaded in parallel, and written in the order of the bucket
-    listing. Products without a history file are skipped. The file is written to a
-    temporary location first and moved into place, so consumers never see a partial
-    dump.
+    listing. Products without a history file are skipped. The file is staged next to
+    the destination and atomically replaces it after the gzip stream is closed.
 
     Args:
         minio_client: The Minio client.
@@ -67,7 +65,7 @@ def generate_historical_events_dump(minio_client: Minio, output_path: Path) -> N
     logger.info("Generating historical events dump...")
     product_count = 0
     event_count = 0
-    with tempfile.TemporaryDirectory() as tmp_dir:
+    with tempfile.TemporaryDirectory(dir=output_path.parent) as tmp_dir:
         tmp_path = Path(tmp_dir) / HISTORICAL_EVENTS_DUMP_FILENAME
         with (
             gzip.open(tmp_path, "wb") as f,
@@ -83,7 +81,7 @@ def generate_historical_events_dump(minio_client: Minio, output_path: Path) -> N
                     for event in history_events:
                         f.write(orjson.dumps(event.model_dump()) + b"\n")
                     event_count += len(history_events)
-        shutil.move(tmp_path, output_path)
+        tmp_path.replace(output_path)
 
     logger.info(
         "Historical events dump generated: %d events from %d products",
