@@ -372,3 +372,18 @@ def test_interrupted_compression_keeps_plain_and_previous_output(
     assert source.read_bytes() == b"validated CSV"
     assert output.read_bytes() == b"previous export"
     assert not list(tmp_path.glob("tmp*"))
+
+
+def test_export_counts_non_object_record_as_rejected(tmp_path):
+    dataset_path = tmp_path / "products.jsonl"
+    dataset_path.write_text('{"code":"123"}\nnull\n{"code":"456"}\n', encoding="utf-8")
+    output_path = tmp_path / "products.tsv"
+
+    stats = export_food_csv(dataset_path, output_path, names={})
+
+    assert stats.records_read == 3
+    assert stats.records_exported == 2
+    assert stats.records_rejected == 1
+    with output_path.open(encoding="utf-8", newline="") as stream:
+        rows = csv.DictReader(stream, delimiter="\t")
+        assert [row["code"] for row in rows] == ["123", "456"]
