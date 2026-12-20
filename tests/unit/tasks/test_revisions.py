@@ -64,6 +64,45 @@ def test_upload_history_file():
     assert minio_client.object_name == f"json/{barcode}/history.jsonl"
 
 
+def test_incremental_history_keeps_previous_value(tmp_path, mocker):
+    barcode = "5249429424921"
+    client = FakeMinioClient()
+    get_history = mocker.patch.object(
+        revisions, "get_history_events", return_value=None
+    )
+    changes_path = tmp_path / "changes.json"
+    changes = [
+        {"rev": 1, "t": 1625097600, "diffs": {"fields": {"add": ["product_name"]}}},
+        {
+            "rev": 2,
+            "t": 1625097900,
+            "diffs": {"fields": {"change": ["product_name"]}},
+        },
+    ]
+    changes_path.write_bytes(orjson.dumps(changes))
+    (tmp_path / "1.json").write_bytes(orjson.dumps({"product_name": "Popcorn"}))
+    (tmp_path / "2.json").write_bytes(orjson.dumps({"product_name": "Salted popcorn"}))
+    published = revisions.upload_revision_history(barcode, tmp_path, "food", client)
+
+    get_history.return_value = published
+    changes.append(
+        {
+            "rev": 3,
+            "t": 1625098200,
+            "diffs": {"fields": {"change": ["product_name"]}},
+        }
+    )
+    changes_path.write_bytes(orjson.dumps(changes))
+    (tmp_path / "3.json").write_bytes(
+        orjson.dumps({"product_name": "Lightly salted popcorn"})
+    )
+    updated = revisions.upload_revision_history(barcode, tmp_path, "food", client)
+
+    assert [event.rev_id for event in updated] == [1, 2, 3]
+    assert updated[-1].previous == "Salted popcorn"
+    assert updated[-1].current == "Lightly salted popcorn"
+
+
 class TestUploadRevision:
     _BARCODE = "3270160396337"
     _API_VERSION = APIVersion.v2
