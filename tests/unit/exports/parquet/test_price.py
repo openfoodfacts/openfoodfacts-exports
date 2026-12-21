@@ -114,3 +114,25 @@ def test_convert_jsonl_to_parquet_joins_proof_location_and_product(tmp_path):
     assert category_price["duplicate_of"] == 1
     assert category_price["product_product_name"] is None
     assert category_price["proof_type"] == "RECEIPT"
+
+
+def test_closes_price_writer_when_a_later_batch_fails(tmp_path, mocker):
+    import pytest
+
+    writer = mocker.patch(
+        "openfoodfacts_exports.exports.parquet.price.pq.ParquetWriter"
+    ).return_value
+    writer.write_batch.side_effect = [None, OSError("disk write failed")]
+
+    with pytest.raises(OSError, match="disk write failed"):
+        convert_jsonl_to_parquet(
+            output_file_path=tmp_path / "prices.parquet",
+            dataset_price_path=write_jsonl(tmp_path / "prices.jsonl", PRICES),
+            dataset_proof_path=write_jsonl(tmp_path / "proofs.jsonl", [PROOF]),
+            dataset_location_path=write_jsonl(tmp_path / "locations.jsonl", [LOCATION]),
+            dataset_product_path=write_jsonl(tmp_path / "products.jsonl", [PRODUCT]),
+            batch_size=1,
+        )
+
+    assert writer.write_batch.call_count == 2
+    writer.close.assert_called_once_with()

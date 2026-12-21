@@ -335,64 +335,65 @@ def convert_jsonl_to_parquet(
         for product in jsonl_iter(dataset_product_path)
     }
 
-    for batch in chunked(item_iter, batch_size):
-        prices = []
-        keys: list[str] = []
-        for item in batch:
-            price = PriceModel(**item).model_dump()
-            if not keys:
-                keys = (
-                    list(price.keys())
-                    + [f"proof_{key}" for key in PROOF_KEYS]
-                    + [f"location_{key}" for key in LOCATION_KEYS]
-                    + [f"product_{key}" for key in PRODUCT_KEYS]
+    try:
+        for batch in chunked(item_iter, batch_size):
+            prices = []
+            keys: list[str] = []
+            for item in batch:
+                price = PriceModel(**item).model_dump()
+                if not keys:
+                    keys = (
+                        list(price.keys())
+                        + [f"proof_{key}" for key in PROOF_KEYS]
+                        + [f"location_{key}" for key in LOCATION_KEYS]
+                        + [f"product_{key}" for key in PRODUCT_KEYS]
+                    )
+                for key, store, fk_fields in [
+                    (
+                        "proof",
+                        proof_by_id,
+                        PROOF_KEYS,
+                    ),
+                    (
+                        "location",
+                        location_by_id,
+                        LOCATION_KEYS,
+                    ),
+                    (
+                        "product",
+                        product_by_id,
+                        PRODUCT_KEYS,
+                    ),
+                ]:
+                    if price[f"{key}_id"] is not None:
+                        value = price[f"{key}_id"]
+                        # the dumps are not generated at the exact same time:
+                        # the related item can be missing (e.g. deleted meanwhile)
+                        if value not in store:
+                            logger.warning(
+                                "Price %s: %s %s not found", price["id"], key, value
+                            )
+                            continue
+
+                        for fk_field in fk_fields:
+                            price[f"{key}_{fk_field}"] = store[value][fk_field]
+
+                prices.append(price)
+
+            data = {
+                key: pa.array(
+                    [price.get(key) for price in prices],
+                    type=None,
                 )
-            for key, store, fk_fields in [
-                (
-                    "proof",
-                    proof_by_id,
-                    PROOF_KEYS,
-                ),
-                (
-                    "location",
-                    location_by_id,
-                    LOCATION_KEYS,
-                ),
-                (
-                    "product",
-                    product_by_id,
-                    PRODUCT_KEYS,
-                ),
-            ]:
-                if price[f"{key}_id"] is not None:
-                    value = price[f"{key}_id"]
-                    # the dumps are not generated at the exact same time:
-                    # the related item can be missing (e.g. deleted meanwhile)
-                    if value not in store:
-                        logger.warning(
-                            "Price %s: %s %s not found", price["id"], key, value
-                        )
-                        continue
-
-                    for fk_field in fk_fields:
-                        price[f"{key}_{fk_field}"] = store[value][fk_field]
-
-            prices.append(price)
-
-        data = {
-            key: pa.array(
-                [price.get(key) for price in prices],
-                type=None,
-            )
-            for key in keys
-        }
-        record_batch = pa.record_batch(data, schema=PRICE_PRODUCT_SCHEMA)
-        if writer is None:
-            writer = pq.ParquetWriter(output_file_path, schema=record_batch.schema)
-        writer.write_batch(record_batch, row_group_size=row_group_size)
-
-    if writer is not None:
-        writer.close()
+                for key in keys
+            }
+            record_batch = pa.record_batch(data, schema=PRICE_PRODUCT_SCHEMA)
+            if writer is None:
+                writer = pq.ParquetWriter(output_file_path, schema=record_batch.schema)
+            writer.write_batch(record_batch, row_group_size=row_group_size)
+    finally:
+        if writer is not None:
+            writer.close()
 
 
 def export_parquet(
