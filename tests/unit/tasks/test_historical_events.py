@@ -43,14 +43,17 @@ class TestIterProductCodes:
     def test_yields_product_directories_only(self, mocker):
         mock_client = mocker.MagicMock()
         mock_client.list_objects.return_value = [
+            _make_bucket_entry(mocker, "json/", is_dir=True),
+            _make_bucket_entry(mocker, "json/archive/", is_dir=True),
+            _make_bucket_entry(mocker, "json/００１/", is_dir=True),
             _make_bucket_entry(mocker, "json/3017620422003/", is_dir=True),
             _make_bucket_entry(mocker, "json/README.txt", is_dir=False),
-            _make_bucket_entry(mocker, "json/5449000000996/", is_dir=True),
+            _make_bucket_entry(mocker, "json/00012345/", is_dir=True),
         ]
 
         codes = list(iter_product_codes(mock_client))
 
-        assert codes == ["3017620422003", "5449000000996"]
+        assert codes == ["3017620422003", "00012345"]
         kwargs = mock_client.list_objects.call_args.kwargs
         assert kwargs["bucket_name"] == "openfoodfacts-product-revisions"
         assert kwargs["prefix"] == "json/"
