@@ -1,6 +1,7 @@
 import gzip
 from unittest.mock import MagicMock, patch
 
+import pytest
 from openfoodfacts import Environment, Flavor
 from openfoodfacts.utils import AssetDownloadItem
 
@@ -8,6 +9,29 @@ from openfoodfacts_exports.tasks import images
 
 
 class TestUploadNewImageToS3:
+    @pytest.mark.parametrize("upload_fails", [False, True])
+    def test_closes_download_session(self, mocker, upload_fails):
+        mocker.patch.object(images.settings, "ENABLE_S3_PUSH", True)
+        client = mocker.patch.object(images, "get_minio_client").return_value
+        if upload_fails:
+            client.put_object.side_effect = OSError("upload failed")
+        download = mocker.patch.object(images, "get_asset_from_url")
+        download.return_value.response = MagicMock(status_code=200, content=b"data")
+        close = mocker.spy(images.requests.Session, "close")
+        args = ("1", "3270160396337", Flavor.off, Environment.org)
+
+        if upload_fails:
+            with pytest.raises(OSError, match="upload failed"):
+                images.upload_new_image_to_s3(*args)
+        else:
+            images.upload_new_image_to_s3(*args)
+
+        session = download.call_args.kwargs["session"]
+        close.assert_called_once_with(session)
+        assert all(
+            call.kwargs["session"] is session for call in download.call_args_list
+        )
+
     @patch("openfoodfacts_exports.tasks.images.settings.ENABLE_S3_PUSH", False)
     def test_upload_new_image_to_s3_disabled(self, mocker):
         """When ENABLE_S3_PUSH is False, return early without calling S3/asset APIs."""
