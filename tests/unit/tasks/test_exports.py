@@ -120,6 +120,42 @@ def test_upload_disabled(monkeypatch, mocker):
     upload.assert_not_called()
 
 
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_price_dataset_cleans_download_staging(tmp_path, mocker, interrupted):
+    price_dir = tmp_path / "prices"
+    price_dir.mkdir()
+    cached = price_dir / "price.jsonl.gz"
+    cached.write_bytes(b"previous dataset")
+    response = mocker.patch("openfoodfacts.utils.http_session.get").return_value
+    response.headers = {"ETag": '"new-version"'}
+
+    def stream_chunks():
+        yield b"new dataset"
+        if interrupted:
+            raise ConnectionError("download interrupted")
+
+    response.iter_content.return_value = stream_chunks()
+    mocker.patch("openfoodfacts.utils.tempfile.gettempdir", return_value=str(tmp_path))
+
+    if interrupted:
+        with pytest.raises(ConnectionError, match="download interrupted"):
+            tasks.get_price_dataset(
+                cached.name, force_download=True, cache_dir=tmp_path
+            )
+        assert cached.read_bytes() == b"previous dataset"
+    else:
+        assert (
+            tasks.get_price_dataset(
+                cached.name, force_download=True, cache_dir=tmp_path
+            )
+            == cached
+        )
+        assert cached.read_bytes() == b"new dataset"
+
+    assert not list(tmp_path.glob("tmp_off_*"))
+    assert not any(path.is_dir() for path in price_dir.iterdir())
+
+
 def test_plain_csv_path_is_unique_per_run(mocker):
     mocker.patch.object(tasks, "get_dataset", return_value=Path("input.jsonl"))
     enqueue = mocker.patch.object(
