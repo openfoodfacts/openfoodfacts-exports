@@ -603,7 +603,7 @@ def upload_revision(
             revision_path,
         )
         fp.seek(0)
-        latest_path = str(Path(revision_path).with_name("latest.json"))
+        latest_path = generate_revision_path(prefix, code, "latest.json")
         minio_client.put_object(
             bucket_name=settings.AWS_S3_REVISION_BUCKET,
             object_name=latest_path,
