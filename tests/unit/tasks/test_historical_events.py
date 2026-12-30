@@ -1,5 +1,7 @@
+import errno
 import gzip
 import logging
+import os
 
 import orjson
 
@@ -81,6 +83,28 @@ class TestFetchProductHistory:
 
 
 class TestGenerateHistoricalEventsDump:
+    def test_atomically_replaces_existing_dump(self, tmp_path, mocker):
+        code = "3017620422003"
+        event = _make_history_event(code, 1, "product_name")
+        mock_client = mocker.MagicMock()
+        mock_client.list_objects.return_value = [
+            _make_bucket_entry(mocker, f"json/{code}/", is_dir=True)
+        ]
+        mocker.patch(f"{_MODULE}.get_history_events", return_value=[event])
+        mocker.patch("os.rename", side_effect=OSError(errno.EXDEV, "Different devices"))
+        replace = mocker.spy(os, "replace")
+        output_path = tmp_path / "history.jsonl.gz"
+        output_path.write_bytes(b"previous dump")
+
+        generate_historical_events_dump(mock_client, output_path)
+
+        replace.assert_called_once()
+        staged_path, destination = replace.call_args.args
+        assert staged_path.parent.parent == output_path.parent
+        assert destination == output_path
+        assert _read_dump(output_path) == [event.model_dump(mode="json")]
+        assert list(tmp_path.iterdir()) == [output_path]
+
     def test_concatenates_history_files_in_listing_order(self, tmp_path, mocker):
         events_by_code = {
             "3017620422003": [
