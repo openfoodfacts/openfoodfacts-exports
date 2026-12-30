@@ -46,6 +46,20 @@ class TestFlattenDiffs:
         diffs = {"fields": {"change": [], "unknown": ["brands"]}}
         assert flatten_diffs(diffs) == []
 
+    def test_ignores_invalid_field_lists_and_preserves_valid_fields(self):
+        diffs = {
+            "fields": {
+                "add": "brands",
+                "change": ["product_name", {}, 7, ""],
+                "delete": {"labels": True},
+            }
+        }
+        assert flatten_diffs(diffs) == [
+            FieldChange(
+                field="product_name", action=ChangeAction.CHANGE, category="fields"
+            )
+        ]
+
     def test_deduplicates_field_action_pairs(self):
         """The same (field, action) pair appearing twice is collapsed once."""
         diffs = {
