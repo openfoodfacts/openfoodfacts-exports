@@ -1,6 +1,7 @@
 import json
 
 import orjson
+import pytest
 from openfoodfacts import APIVersion
 
 from openfoodfacts_exports.exports.historical_events import ChangeAction, HistoryEvent
@@ -17,6 +18,29 @@ class FakeMinioClient:
         self.object_name = object_name
         self.content_type = content_type
         self.length = length
+
+
+@pytest.mark.parametrize("only_codes", [None, ["3244250855343"]])
+def test_upload_all_revisions_discovers_sharded_barcode(tmp_path, mocker, only_codes):
+    code = "3244250855343"
+    product_dir = tmp_path / "324" / "425" / "085" / "5343"
+    product_dir.mkdir(parents=True)
+    (product_dir / "1.json").write_bytes(orjson.dumps({"rev": 1, "code": code}))
+    client = mocker.patch.object(revisions, "get_minio_client").return_value
+    upload = mocker.patch.object(
+        revisions, "upload_revisions_from_product_dir", return_value=1
+    )
+
+    revisions.upload_all_revisions_from_dir(
+        product_type="food",
+        root_dir=tmp_path,
+        upload_history=False,
+        only_codes=only_codes,
+    )
+
+    upload.assert_called_once_with(
+        code=code, product_dir=product_dir, minio_client=client, overwrite=False
+    )
 
 
 def test_upload_history_file():
