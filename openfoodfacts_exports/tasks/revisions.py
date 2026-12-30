@@ -62,9 +62,10 @@ def upload_revision_history(
     )
     new_events: list[HistoryEvent] = []
     previous_product: JSONType | None = None
-    for revision_filepath in revision_filepaths:
+    for index, revision_filepath in enumerate(revision_filepaths):
         rev_id = int(revision_filepath.stem)
         if seen_rev_ids is not None and rev_id in seen_rev_ids:
+            previous_product = None
             continue
         current_product = strip_product_from_user_ids(
             orjson.loads(revision_filepath.read_text())
@@ -80,6 +81,11 @@ def upload_revision_history(
             logger.debug("No diffs found for revision %s", rev_id)
             previous_product = current_product
             continue
+        # Load a skipped predecessor only when a new event needs it.
+        if previous_product is None and index:
+            previous_product = strip_product_from_user_ids(
+                orjson.loads(revision_filepaths[index - 1].read_text())
+            )
         rev_info = RevisionInfo(
             code=code,
             rev_id=rev_id,
@@ -333,8 +339,8 @@ def upload_all_revisions_from_recent_changes(
         root_dir (Path): The root directory containing product directories, for example
             `/rpool/off-backups/podata-nvme/products/`
         recent_change_file (Path): The path to the recent change file (JSONL).
-        min_timestamp (int, optional): if provided, only changes with a timestamp greater
-            or equal than this will be considered.
+        min_timestamp (int, optional): if provided, only changes at or after this
+            timestamp will be considered.
         upload_history (bool, optional): Whether to refresh and upload the history.jsonl
             file. Defaults to True.
         overwrite (bool, optional): Whether to overwrite existing revision files on S3,
