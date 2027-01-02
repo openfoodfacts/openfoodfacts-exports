@@ -101,12 +101,16 @@ def iter_product_codes(minio_client: Minio) -> Iterator[str]:
     Yields:
         The barcode of each product that has a directory in the bucket.
     """
+    prefix = "json/"
     objects = minio_client.list_objects(
-        bucket_name=settings.AWS_S3_REVISION_BUCKET, prefix="json/"
+        bucket_name=settings.AWS_S3_REVISION_BUCKET, prefix=prefix
     )
     for obj in objects:
-        if obj.is_dir:
-            yield Path(obj.object_name).name
+        if not obj.is_dir or not obj.object_name.startswith(prefix):
+            continue
+        code = obj.object_name.removeprefix(prefix).removesuffix("/")
+        if code.isascii() and code.isdecimal():
+            yield code
 
 
 def fetch_product_history(code: str, minio_client: Minio) -> list[HistoryEvent]:
