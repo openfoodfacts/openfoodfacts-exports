@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pyarrow.parquet as pq
+import pytest
 
 from openfoodfacts_exports.exports.parquet.price import (
     PRICE_PRODUCT_SCHEMA,
@@ -117,8 +118,6 @@ def test_convert_jsonl_to_parquet_joins_proof_location_and_product(tmp_path):
 
 
 def test_closes_price_writer_when_a_later_batch_fails(tmp_path, mocker):
-    import pytest
-
     writer = mocker.patch(
         "openfoodfacts_exports.exports.parquet.price.pq.ParquetWriter"
     ).return_value
