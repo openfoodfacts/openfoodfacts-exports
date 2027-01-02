@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from openfoodfacts import Flavor, get_dataset
@@ -192,5 +193,6 @@ def get_price_dataset(
         return dataset_path
 
     logger.info("Downloading dataset, saving it in %s", dataset_path)
-    download_file(url, dataset_path)
+    with TemporaryDirectory(dir=price_dir) as staging_dir:
+        download_file(url, dataset_path, tmp_dir=Path(staging_dir))
     return dataset_path
