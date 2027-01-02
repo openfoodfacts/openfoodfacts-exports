@@ -14,21 +14,14 @@ MOBILE_APP_DUMP_DATASET_PATH = (
     settings.DATASET_DIR / "openfoodfacts-mobile-dump-products.tsv.gz"
 )
 
-MOBILE_APP_DUMP_SQL_QUERY = r"""
-SET threads to 4;
-SET preserve_insertion_order = false;
-COPY ( 
-    SELECT
-        code,
-        product_name,
-        quantity,
-        brands,
-        nutriscore_grade AS nutrition_grade_fr,
-        nova_group,
-        environmental_score_grade,
-    FROM read_parquet('{dataset_path}')
-) TO '{output_path}' (HEADER, DELIMITER '\t')
-;
+MOBILE_APP_DUMP_COLUMNS = """
+    code,
+    product_name,
+    quantity,
+    brands,
+    nutriscore_grade AS nutrition_grade_fr,
+    nova_group,
+    environmental_score_grade
 """
 
 
@@ -39,10 +32,13 @@ def generate_mobile_app_dump(parquet_path: Path, output_path: Path) -> None:
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         tmp_file_path = Path(tmp_dir) / "mobile_dump.csv.gz"
-        query = MOBILE_APP_DUMP_SQL_QUERY.replace(
-            "{dataset_path}", str(parquet_path)
-        ).replace("{output_path}", str(tmp_file_path))
-        duckdb.sql(query)
+        with duckdb.connect(
+            config={"threads": "4", "preserve_insertion_order": "false"}
+        ) as connection:
+            products = connection.from_parquet(str(parquet_path))
+            products.project(MOBILE_APP_DUMP_COLUMNS).write_csv(
+                str(tmp_file_path), sep="\t", header=True, compression="gzip"
+            )
         # Move dataset file to output_path
         shutil.move(tmp_file_path, output_path)
 

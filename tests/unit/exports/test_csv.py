@@ -14,7 +14,8 @@ def test_generate_mobile_app_dump_file_not_found():
         )
 
 
-def test_generate_mobile_app_dump_with_real_parquet(tmp_path: Path):
+@pytest.mark.parametrize("input_filename", ["input.parquet", "shop's products.parquet"])
+def test_generate_mobile_app_dump_with_real_parquet(tmp_path: Path, input_filename: str):
     parquet_path = tmp_path / "input.parquet"
     output_path = tmp_path / "output.tsv.gz"
 
@@ -38,7 +39,8 @@ def test_generate_mobile_app_dump_with_real_parquet(tmp_path: Path):
     # Export the table to a Parquet file
     con.execute(f"COPY test_table TO '{parquet_path}' (FORMAT 'parquet')")
 
-    generate_mobile_app_dump(parquet_path, output_path)
+    input_path = parquet_path.rename(tmp_path / input_filename)
+    generate_mobile_app_dump(input_path, output_path)
 
     assert output_path.exists()
     with gzip.open(output_path, "rt") as f:
