@@ -231,9 +231,14 @@ def export_food_csv(
                     row = product_to_row(product, names, lang)
                 except (ValueError, TypeError, OverflowError, AttributeError) as error:
                     stats.records_rejected += 1
+                    code = (
+                        product.get("code", "unknown")
+                        if isinstance(product, dict)
+                        else "unknown"
+                    )
                     logger.debug(
                         "CSV rejected product %s: %s",
-                        product.get("code", "unknown"),
+                        code,
                         error,
                     )
                     continue
